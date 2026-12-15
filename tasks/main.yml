@@ -45,11 +45,27 @@
   register: notify_script
 
 ########
+# Deploy the health check scripts referenced by vrrp_script entries
+
+- name: Add vrrp check scripts
+  ansible.builtin.copy:
+    content: "{{ item.value['content'] }}"
+    dest: "{{ item.value['path'] }}"
+    mode: "0755"
+    owner: root
+    group: root
+  loop: "{{ vrrp_script | default({}) | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  when: "'content' in item.value"
+  register: check_scripts
+
+########
 # Configure service and restart if necessary
 
 - name: Keepalived Service
-  service: 
+  ansible.builtin.service:
     name: keepalived
     enabled: true
-    state: "{{ 'restarted' if keepalived_config.changed or notify_script.changed else 'started' }}"
+    state: "{{ 'restarted' if keepalived_config.changed or notify_script.changed or check_scripts.changed else 'started' }}"
 

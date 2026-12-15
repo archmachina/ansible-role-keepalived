@@ -11,6 +11,22 @@ vrrp_sync_group {{ gname }} {
 {% endfor %}
 {% endif %}
 
+{% if vrrp_script is defined %}
+{% for sname,svalues in vrrp_script.items() %}
+vrrp_script {{ sname }} {
+  script "{{ svalues['path'] }}"
+  interval {{ svalues['interval'] | default(2) }}
+  timeout {{ svalues['timeout'] | default(3) }}
+  rise {{ svalues['rise'] | default(2) }}
+  fall {{ svalues['fall'] | default(2) }}
+  weight {{ svalues['weight'] | default(0) }}
+{% if svalues['init_fail'] | default(false) %}
+  init_fail
+{% endif %}
+}
+
+{% endfor %}
+{% endif %}
 {% for vname,vvalues in vrrp_instance.items() %}
 vrrp_instance {{ vname }} {
 {% if 'state' in vvalues %}
@@ -40,6 +56,13 @@ vrrp_instance {{ vname }} {
     {{ address }}
 {% endfor %}
   }
+{% if 'track_script' in vvalues %}
+  track_script {
+{% for script in vvalues['track_script'] %}
+    {{ script }}
+{% endfor %}
+  }
+{% endif %}
 {% if 'routes' in vvalues %}
   virtual_routes {
 {% for route in vvalues['routes'] %}
